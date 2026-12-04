@@ -1,4 +1,5 @@
 import type { Alarm } from '../../data/types';
+import { ALARM_LEVEL_TEXT } from '../../metrics/status';
 import { formatClock } from '../../metrics/time';
 import { AlarmLevelBadge } from '../common/StatusBadge';
 import { EmptyState } from '../common/States';
@@ -27,7 +28,7 @@ export function AlarmList({
             type="button"
             className="alarm-row"
             onClick={() => onSelect(alarm)}
-            aria-label={`${alarm.level}等级告警：${alarm.title}，${alarm.area}，发生于 ${formatClock(
+            aria-label={`${ALARM_LEVEL_TEXT[alarm.level]}等级告警：${alarm.title}，${alarm.area}，发生于 ${formatClock(
               alarm.occurredAt,
             )}，状态未恢复，查看详情`}
           >

@@ -176,7 +176,11 @@ export default function ProductionPage() {
           unit="%"
           subtitle={`${data.units.length} 套装置`}
           highlighted={highlighted === 'production-unit-load'}
-          summary={hasFilter ? `当前范围：${unit?.name ?? workshop?.name ?? '全厂'}` : '全厂装置负荷按时长加权平均'}
+          summary={
+            hasFilter
+              ? `当前范围：${unit?.name ?? workshop?.name ?? '全厂'} · 负荷按时长加权`
+              : '全厂装置负荷按时长加权平均（离线装置不计入）'
+          }
           flush
         >
           {data.units.length > 0 ? (
@@ -210,7 +214,7 @@ export default function ProductionPage() {
               <div className="split-panel__chart">
                 <EChart
                   option={planChart}
-                  ariaLabel={`产量与计划，${data.plan.map((row) => `${row.product}完成率${formatNumber(row.completionRate, 1)}%`).join('，')}`}
+                  ariaLabel={`产量与计划，${data.plan.map((row) => `${row.product}完成率${row.completionRate === null ? '无数据' : `${formatNumber(row.completionRate, 1)}%`}`).join('，')}`}
                 />
               </div>
               <div className="table-wrap">
@@ -232,7 +236,7 @@ export default function ProductionPage() {
                         <th scope="row">{row.product}</th>
                         <td>{formatNumber(row.planQty, 1)}</td>
                         <td>{formatNumber(row.actualQty, 1)}</td>
-                        <td>{formatNumber(row.completionRate, 1)}%</td>
+                        <td>{row.completionRate === null ? '—' : `${formatNumber(row.completionRate, 1)}%`}</td>
                         <td className={row.variance < 0 ? 'text-danger' : 'text-success'}>
                           {formatNumber(row.variance, 1)}
                         </td>

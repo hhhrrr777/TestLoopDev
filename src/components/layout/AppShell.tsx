@@ -28,11 +28,18 @@ export function AppShell() {
     if (heading instanceof HTMLElement) heading.focus({ preventScroll: true });
   }, [location.pathname]);
 
+  const skipToMain = () => {
+    const main = mainRef.current;
+    if (!main) return;
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start' });
+  };
+
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">
+      <button type="button" className="skip-link" onClick={skipToMain}>
         跳到主内容
-      </a>
+      </button>
       <div className="viewport-hint" role="note">建议使用 1920×1080 全屏展示，以获得最佳驾驶舱布局。</div>
       <Header />
       {refreshError ? (
@@ -46,7 +53,7 @@ export function AppShell() {
           </button>
         </div>
       ) : null}
-      <main id="main-content" className="app-main" ref={mainRef}>
+      <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
         <Outlet />
       </main>
       {selectedAlarm ? <AlarmDrawer alarm={selectedAlarm} meta={meta} onClose={closeAlarm} /> : null}

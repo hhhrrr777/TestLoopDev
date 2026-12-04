@@ -33,22 +33,24 @@ export function EnergyTrendPanel({ trends, range, className, id, highlighted, su
   const reduced = useReducedMotion();
   const current = trends.find((series) => series.id === `energy-current-${tab}`);
   const previous = trends.find((series) => series.id === `energy-previous-${tab}`);
+  const yoy = trends.find((series) => series.id === `energy-yoy-${tab}`);
   const target = current?.target ?? 0;
   const unit = current?.unit ?? '';
   const color = tab === 'overall' ? colors.accent : mediaColors[tab];
   const precision = unit === 't/t' ? 3 : 1;
   const lastValue = current?.points[current.points.length - 1]?.value ?? null;
   const previousValue = previous?.points[previous.points.length - 1]?.value ?? null;
+  const yoyValue = yoy?.points[yoy.points.length - 1]?.value ?? null;
   const hasData = Boolean(current && current.points.some((point) => point.value !== null));
   const option = useMemo(
-    () => energyTrendOption(current, previous, target, color, range, !reduced),
-    [current, previous, target, color, range, reduced],
+    () => energyTrendOption(current, previous, yoy, target, color, range, !reduced),
+    [current, previous, yoy, target, color, range, reduced],
   );
   const summary = hasData
-    ? `当前 ${formatNumber(lastValue, precision)} ${unit} · 目标 ${formatNumber(target, precision)} ${unit} · 上期 ${formatNumber(
+    ? `当前 ${formatNumber(lastValue, precision)} ${unit} · 目标 ${formatNumber(target, precision)} ${unit} · 环比基准 ${formatNumber(
         previousValue,
         precision,
-      )} ${unit}`
+      )} ${unit} · 同比 ${formatNumber(yoyValue, precision)} ${unit}`
     : '当前范围暂无数据';
   const ariaLabel = `${TABS.find((item) => item.key === tab)?.name ?? '能源'}趋势，${summary}。`;
 

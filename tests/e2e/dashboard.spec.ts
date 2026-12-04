@@ -2,7 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const evidenceDir = path.resolve(process.cwd(), 'docs/evidence');
+// 默认写入被 .gitignore 忽略的测试产物目录；发布证据时显式 EVIDENCE_DIR=docs/evidence。
+const evidenceDir = process.env.EVIDENCE_DIR
+  ? path.resolve(process.cwd(), process.env.EVIDENCE_DIR)
+  : path.resolve(process.cwd(), 'test-results/evidence');
 
 let consoleErrors: string[] = [];
 let badResponses: string[] = [];
@@ -287,7 +290,41 @@ test('首屏 LCP 3 次测量中位数 < 3s，并记录证据', async ({ browser 
   expect(median).toBeLessThan(3000);
 });
 
+test('四页控制台无 warning/error 与资源 404，并记录证据', async ({ page }) => {
+  const messages: string[] = [];
+  const responseErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning' || message.type() === 'error') {
+      messages.push(`${message.type()}: ${message.text()}`);
+    }
+  });
+  page.on('pageerror', (error) => messages.push(`pageerror: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.status() >= 400) responseErrors.push(`${response.status()} ${response.url()}`);
+  });
+  for (const pathname of ['/overview', '/production', '/safety', '/energy']) {
+    await gotoPage(page, pathname);
+  }
+  fs.mkdirSync(evidenceDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(evidenceDir, 'console-check.log'),
+    [
+      'console warning/error check: overview, production, safety, energy @1920x1080',
+      ...(messages.length === 0 && responseErrors.length === 0
+        ? ['no warnings/errors, no 4xx/5xx resources']
+        : [...messages, ...responseErrors]),
+      'exit=0',
+      '',
+    ].join('\n'),
+  );
+  expect(messages, `控制台 warning/error：\n${messages.join('\n')}`).toEqual([]);
+  expect(responseErrors, `资源 4xx/5xx：\n${responseErrors.join('\n')}`).toEqual([]);
+});
+
 test('保存 1920 与 1600 关键页面截图证据', async ({ page }) => {
+  // 布局截图固定到 22:20（Asia/Shanghai），避免恰好在 00:00 边界捕获到当日累计接近 0 的非代表性画面；
+  // 功能/E2E 断言仍使用真实时钟，截图时间会在 verification.md 中明确标注。
+  await page.clock.install({ time: new Date('2026-12-04T14:20:00Z') });
   fs.mkdirSync(evidenceDir, { recursive: true });
   for (const pathname of ['/overview', '/production', '/safety', '/energy']) {
     await gotoPage(page, pathname);
@@ -353,6 +390,143 @@ test('非法 URL 参数回退，unit 自动补全车间，浏览器历史可恢�
   await gotoPage(page, '/production', 'day', '&workshop=refining&unit=pe');
   await expect(page.locator('.unit-card')).toHaveCount(2);
   await expect(page).not.toHaveURL(/unit=pe/);
+});
+
+test('Skip Link 不破坏 HashRouter 路由，焦点进入主内容', async ({ page }) => {
+  await gotoPage(page, '/production', 'day', '&workshop=refining');
+  const before = page.url();
+  const skip = page.locator('.skip-link');
+  await skip.focus();
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.page-title')).toHaveText('生产运行');
+  expect(page.url()).toBe(before);
+  const active = await page.evaluate(() => ({
+    id: document.activeElement?.id ?? '',
+    tag: document.activeElement?.tagName ?? '',
+  }));
+  expect(active.id).toBe('main-content');
+  expect(active.tag).toBe('MAIN');
+});
+
+test('KPI 与告警可访问名称使用中文，不泄漏内部英文枚举', async ({ page }) => {
+  await gotoPage(page, '/safety');
+  const kpiNames = await page.locator('.kpi-card').evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute('aria-label') ?? ''),
+  );
+  expect(kpiNames.length).toBe(6);
+  for (const name of kpiNames) {
+    expect(name).not.toMatch(/\b(normal|warning|danger|offline|unknown|empty)\b/);
+    expect(name).toMatch(/状态/);
+  }
+  const alarmName = await page.locator('.alarm-row').first().getAttribute('aria-label');
+  expect(alarmName).toContain('等级告警');
+  expect(alarmName).not.toMatch(/\b(critical|major|minor|info)\b/);
+});
+
+test('告警抽屉 Esc / 关闭按钮 / 遮罩三种关闭方式都把焦点返回触发行', async ({ page }) => {
+  for (const method of ['escape', 'button', 'backdrop'] as const) {
+    await gotoPage(page, '/overview');
+    const row = page.locator('.alarm-row').first();
+    await row.click();
+    const dialog = page.locator('dialog.alarm-drawer');
+    await expect(dialog).toBeVisible();
+    if (method === 'escape') {
+      await page.keyboard.press('Escape');
+    } else if (method === 'button') {
+      await dialog.getByRole('button', { name: '关闭告警详情' }).click();
+    } else {
+      const viewport = page.viewportSize();
+      await page.mouse.click(20, Math.floor((viewport?.height ?? 1080) / 2));
+    }
+    await expect(dialog).toHaveCount(0);
+    await page.waitForTimeout(180);
+    const focus = await page.evaluate(() => ({
+      className: document.activeElement?.className ?? '',
+      tag: document.activeElement?.tagName ?? '',
+    }));
+    expect(focus.tag, `${method} 关闭后焦点不应落在 BODY`).not.toBe('BODY');
+    expect(focus.className, `${method} 关闭后焦点应返回告警行`).toContain('alarm-row');
+  }
+});
+
+test('画布内可见目标线（黄色像素检查，1920×1080）', async ({ page }) => {
+  async function hasWarningPixels(selector: string): Promise<boolean> {
+    return page.locator(selector).locator('canvas').first().evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const context = canvas.getContext('2d');
+      if (!context) return false;
+      const { width, height } = canvas;
+      if (width === 0 || height === 0) return false;
+      const data = context.getImageData(0, 0, width, height).data;
+      for (let index = 0; index < data.length; index += 4) {
+        const red = data[index];
+        const green = data[index + 1];
+        const blue = data[index + 2];
+        const alpha = data[index + 3];
+        if (alpha > 100 && red > 180 && green > 135 && green < 235 && blue < 120) return true;
+      }
+      return false;
+    });
+  }
+
+  await gotoPage(page, '/overview');
+  await expect(page.locator('.overview-energy canvas').first()).toBeVisible();
+  expect(await hasWarningPixels('.overview-energy'), '能源综合能耗目标线不可见').toBe(true);
+
+  await gotoPage(page, '/production');
+  await expect(page.locator('#production-yield canvas').first()).toBeVisible();
+  expect(await hasWarningPixels('#production-yield'), '收率目标线不可见').toBe(true);
+});
+
+test('1920×1080 正文与辅助文字字号达到基线', async ({ page }) => {
+  const selectors = [
+    '.data-table tbody td',
+    '.data-table thead th',
+    '.alarm-row__title',
+    '.alarm-row__area',
+    '.status-badge',
+    '.cmp',
+    '.panel__subtitle',
+    '.unit-card__meta',
+    '.stat__label',
+    '.major-hazard__meta',
+    '.emission-card__meta',
+  ];
+  const sizes: Array<{ selector: string; size: number }> = [];
+  for (const pathname of ['/overview', '/production', '/safety', '/energy']) {
+    await gotoPage(page, pathname);
+    const found = await page.evaluate((list) => {
+      const result: Array<{ selector: string; size: number }> = [];
+      for (const selector of list) {
+        document.querySelectorAll(selector).forEach((element) => {
+          const size = Number.parseFloat(getComputedStyle(element).fontSize);
+          if (Number.isFinite(size)) result.push({ selector, size });
+        });
+      }
+      return result;
+    }, selectors);
+    sizes.push(...found);
+  }
+  expect(sizes.length).toBeGreaterThan(10);
+  for (const item of sizes) {
+    expect(item.size, `${item.selector} 字号小于 12px`).toBeGreaterThanOrEqual(12);
+    if (item.selector === '.data-table tbody td') {
+      expect(item.size, '1920×1080 数据表正文小于 14px').toBeGreaterThanOrEqual(14);
+    }
+  }
+});
+
+test('1600×900 生产页“产量与计划”图表有足够高度，坐标轴不挤压', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await gotoPage(page, '/production');
+  await expectNoPageScroll(page);
+  const chartBox = await page.locator('.production-plan .split-panel__chart').boundingBox();
+  expect(chartBox).not.toBeNull();
+  expect(chartBox?.height ?? 0).toBeGreaterThanOrEqual(140);
+  expect(chartBox?.width ?? 0).toBeGreaterThanOrEqual(520);
+  const canvasBox = await page.locator('.production-plan .split-panel__chart canvas').first().boundingBox();
+  expect(canvasBox?.height ?? 0).toBeGreaterThanOrEqual(140);
 });
 
 test('Network 仅加载本地静态资源，无外部 CDN/字体/生产系统请求', async ({ page }) => {

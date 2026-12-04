@@ -57,6 +57,7 @@ import {
 import {
   evaluateEmission,
   evaluateEnergy,
+  evaluateMajorHazard,
   evaluatePlanCompletion,
   evaluateUnitLoad,
 } from '../../metrics/status';
@@ -103,7 +104,7 @@ export interface EnergyComputed {
   label: string;
   consumption: number;
   consumptionUnit: string;
-  unitConsumption: number;
+  unitConsumption: number | null;
   unitConsumptionUnit: string;
   target: number;
   yoy: number | null;
@@ -111,8 +112,8 @@ export interface EnergyComputed {
   status: Status;
   factorKgce: number;
   totalKgce: number;
-  prevUnitConsumption: number;
-  yoyUnitConsumption: number;
+  prevUnitConsumption: number | null;
+  yoyUnitConsumption: number | null;
   trendSeries: TrendSeries[];
 }
 
@@ -143,12 +144,12 @@ export interface Snapshot {
   exceedSummary: SafetyExceedSummary;
   energy: {
     media: EnergyComputed[];
-    intensity: number;
-    prevIntensity: number;
-    yoyIntensity: number;
+    intensity: number | null;
+    prevIntensity: number | null;
+    yoyIntensity: number | null;
     totalKgce: number;
     structure: Array<{ medium: EnergyMediumKey; label: string; valueKgce: number; share: number }>;
-    workshops: Array<{ workshop: string; totalKgce: number; unitConsumption: number; status: Status }>;
+    workshops: Array<{ workshop: string; totalKgce: number; unitConsumption: number | null; status: Status }>;
     trends: TrendSeries[];
   };
 }
@@ -274,15 +275,21 @@ function buildBatches(window: TimeWindow, cycleId: number): Batch[] {
       progress = clamp(expected + randomBetween(rng, -2, 2.5), 2, 97);
     }
     const status: BatchStatus = progress >= 100 ? 'completed' : progress < expected - 5 ? 'delayed' : 'running';
+    // 先确定最终计划量，再用同一分母计算完成量与展示进度，三者必须可互相复核。
+    const planQty = roundOrZero(
+      definition.planQty * (1 + (dateVariance(businessDateKey(window.nowMs), 'batch') - 1) * 0.3),
+      1,
+    );
+    const displayProgress = roundOrZero(progress, 1);
     return {
       id: `B-${compactDate}-${definition.suffix}`,
       product: definition.product,
       unitId: definition.unitId,
       workshopId: definition.workshopId,
       unit: UNITS_BASE.find((unit) => unit.id === definition.unitId)?.name ?? definition.unitId,
-      planQty: roundOrZero(definition.planQty * (1 + (dateVariance(businessDateKey(window.nowMs), 'batch') - 1) * 0.3), 1),
-      completedQty: roundOrZero((definition.planQty * progress) / 100, 1),
-      progress: roundOrZero(progress, 1),
+      planQty,
+      completedQty: status === 'completed' ? planQty : roundOrZero((planQty * displayProgress) / 100, 1),
+      progress: status === 'completed' ? 100 : displayProgress,
       startAt: toBusinessIso(startAt),
       eta: toBusinessIso(eta),
       status,
@@ -372,12 +379,11 @@ function buildPermits(window: TimeWindow): Permit[] {
 function buildMajorHazards(window: TimeWindow): MajorHazard[] {
   const compactDate = businessDateKey(window.nowMs).replace(/-/g, '');
   return MAJOR_HAZARD_DEFS.map((definition, index) => {
-    const status: Status =
-      definition.status === 'online'
-        ? 'normal'
-        : definition.status === 'partial'
-          ? 'warning'
-          : 'offline';
+    const status = evaluateMajorHazard(
+      definition.onlinePoints,
+      definition.totalPoints,
+      definition.heartbeatOffsetMinutes,
+    );
     return {
       id: `MH-${compactDate}-${String(index + 1).padStart(2, '0')}`,
       name: definition.name,
@@ -455,12 +461,12 @@ function buildEmissions(window: TimeWindow, cycleId: number): { emissions: Emiss
 
 interface EnergyBuildResult {
   media: EnergyComputed[];
-  intensity: number;
-  prevIntensity: number;
-  yoyIntensity: number;
+  intensity: number | null;
+  prevIntensity: number | null;
+  yoyIntensity: number | null;
   totalKgce: number;
   structure: Array<{ medium: EnergyMediumKey; label: string; valueKgce: number; share: number }>;
-  workshops: Array<{ workshop: string; totalKgce: number; unitConsumption: number; status: Status }>;
+  workshops: Array<{ workshop: string; totalKgce: number; unitConsumption: number | null; status: Status }>;
   trends: TrendSeries[];
 }
 
@@ -500,31 +506,29 @@ function buildEnergy(
   const totalKgce = sum(mediaKeys.map((key) => currentDemand[key] * energyFactors[key]));
   const prevTotalKgce = sum(mediaKeys.map((key) => prevDemand[key] * energyFactors[key]));
   const yoyTotalKgce = sum(mediaKeys.map((key) => yoyDemand[key] * energyFactors[key]));
-  const intensity = plantOutput > 0 ? roundOrZero(totalKgce / plantOutput, 1) : 0;
-  const prevIntensity = plantOutputPrev > 0 ? roundOrZero(prevTotalKgce / plantOutputPrev, 1) : 0;
-  const yoyIntensity = plantOutputYoy > 0 ? roundOrZero(yoyTotalKgce / plantOutputYoy, 1) : 0;
+  // 分母为 0 时保持 null，由渲染层显示“—”，不用 0 冒充无数据。
+  const intensity = plantOutput > 0 ? roundOrZero(totalKgce / plantOutput, 1) : null;
+  const prevIntensity = plantOutputPrev > 0 ? roundOrZero(prevTotalKgce / plantOutputPrev, 1) : null;
+  const yoyIntensity = plantOutputYoy > 0 ? roundOrZero(yoyTotalKgce / plantOutputYoy, 1) : null;
 
   const media: EnergyComputed[] = mediaKeys.map((key) => {
     const meta = mediumMeta[key];
     const consumption = currentDemand[key];
-    const unitConsumption = plantOutput > 0 ? roundOrZero(consumption / plantOutput, meta.unitConsumptionPrecision) : 0;
-    const prevUnit = plantOutputPrev > 0 ? roundOrZero(prevDemand[key] / plantOutputPrev, meta.unitConsumptionPrecision) : 0;
-    const yoyUnit = plantOutputYoy > 0 ? roundOrZero(yoyDemand[key] / plantOutputYoy, meta.unitConsumptionPrecision) : 0;
-    const derivedMom =
-      unitConsumption > 0 && prevUnit > 0 ? roundOrZero(((unitConsumption - prevUnit) / prevUnit) * 100, 1) : null;
-    const derivedYoy =
-      unitConsumption > 0 && yoyUnit > 0 ? roundOrZero(((unitConsumption - yoyUnit) / yoyUnit) * 100, 1) : null;
-    // 示例对比偏差：覆盖正、负、持平，便于演示同比环比语义色。
-    const comparisonBias: Record<EnergyMediumKey, { yoy: number; mom: number }> = {
-      water: { yoy: 0.3, mom: 0.2 },
-      electricity: { yoy: -1.8, mom: -0.7 },
-      steam: { yoy: 1.2, mom: 0.8 },
-      gas: { yoy: -0.6, mom: -0.4 },
-    };
-    const bias = comparisonBias[key];
-    const mom = derivedMom === null ? null : roundOrZero(derivedMom + bias.mom, 1);
-    const yoy = derivedYoy === null ? null : roundOrZero(derivedYoy + bias.yoy, 1);
-    const status = evaluateEnergy(unitConsumption, meta.target);
+    const unitConsumption =
+      plantOutput > 0 ? roundOrZero(consumption / plantOutput, meta.unitConsumptionPrecision) : null;
+    const prevUnit =
+      plantOutputPrev > 0 ? roundOrZero(prevDemand[key] / plantOutputPrev, meta.unitConsumptionPrecision) : null;
+    const yoyUnit =
+      plantOutputYoy > 0 ? roundOrZero(yoyDemand[key] / plantOutputYoy, meta.unitConsumptionPrecision) : null;
+    // KPI、明细表、趋势图的比较基准必须来自同一组当前/上期/同期单耗，不做二次偏移。
+    const mom =
+      unitConsumption !== null && prevUnit !== null && prevUnit !== 0
+        ? roundOrZero(((unitConsumption - prevUnit) / prevUnit) * 100, 1)
+        : null;
+    const yoy =
+      unitConsumption !== null && yoyUnit !== null && yoyUnit !== 0
+        ? roundOrZero(((unitConsumption - yoyUnit) / yoyUnit) * 100, 1)
+        : null;
     return {
       key,
       label: meta.label,
@@ -535,12 +539,21 @@ function buildEnergy(
       target: meta.target,
       yoy,
       mom,
-      status,
+      status: evaluateEnergy(unitConsumption, meta.target),
       factorKgce: energyFactors[key],
       totalKgce: roundOrZero(consumption * energyFactors[key], 1),
       prevUnitConsumption: prevUnit,
       yoyUnitConsumption: yoyUnit,
-      trendSeries: buildEnergyTrend(window, key, unitConsumption, prevUnit, meta.trendName, meta.unitConsumptionUnit, meta.target),
+      trendSeries: buildEnergyTrend(
+        window,
+        key,
+        unitConsumption,
+        prevUnit,
+        yoyUnit,
+        meta.trendName,
+        meta.unitConsumptionUnit,
+        meta.target,
+      ),
     };
   });
 
@@ -584,7 +597,7 @@ function buildEnergy(
     .map((key) => {
       const total = workshopTotals[['refining', 'chemical', 'power'].indexOf(key)] ?? 0;
       const output = workshopOutput[key] ?? 0;
-      const unitConsumption = output > 0 ? roundOrZero(total / output, 1) : 0;
+      const unitConsumption = output > 0 ? roundOrZero(total / output, 1) : null;
       return {
         workshop: workshopNames[key],
         totalKgce: total,
@@ -604,6 +617,7 @@ function buildEnergy(
       'overall',
       intensity,
       prevIntensity,
+      yoyIntensity,
       '综合能耗',
       'kgce/t',
       overallEnergyTarget,
@@ -613,26 +627,50 @@ function buildEnergy(
   return { media, intensity, prevIntensity, yoyIntensity, totalKgce, structure, workshops, trends };
 }
 
+function trendPrecision(unit: string): number {
+  return unit === 'kgce/t' || unit === 'kWh/t' || unit === 'Nm³/t' ? 1 : 3;
+}
+
+function buildTrendPoints(
+  pointTimes: number[],
+  baseline: number | null,
+  precision: number,
+  noiseFor: (index: number) => number,
+): TrendPoint[] {
+  if (baseline === null) {
+    return pointTimes.map((time) => ({ time: toBusinessIso(time), value: null }));
+  }
+  const count = pointTimes.length;
+  return pointTimes.map((time, index) => ({
+    time: toBusinessIso(time),
+    value:
+      index === count - 1
+        ? roundOrZero(baseline, precision)
+        : roundOrZero(Math.max(0, baseline * (1 + noiseFor(index))), precision),
+  }));
+}
+
 function buildEnergyTrend(
   window: TimeWindow,
   key: string,
-  current: number,
-  previous: number,
+  current: number | null,
+  previous: number | null,
+  yoy: number | null,
   name: string,
   unit: string,
   target: number,
 ): TrendSeries[] {
   const rng = mulberry32(hashString(`energy-trend|${key}|${businessDateKey(window.nowMs)}|${window.range}`));
-  const count = Math.max(1, window.pointTimes.length);
-  const currentPoints: TrendPoint[] = [];
-  const previousPoints: TrendPoint[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const time = toBusinessIso(window.pointTimes[index]);
-    const currentNoise = index === count - 1 ? 0 : randomBetween(rng, -0.035, 0.035);
-    const previousNoise = randomBetween(rng, -0.03, 0.03);
-    currentPoints.push({ time, value: roundOrZero(Math.max(0, current * (1 + currentNoise)), unit === 'kgce/t' || unit === 'kWh/t' || unit === 'Nm³/t' ? 1 : 3) });
-    previousPoints.push({ time, value: roundOrZero(Math.max(0, previous * (1 + previousNoise)), unit === 'kgce/t' || unit === 'kWh/t' || unit === 'Nm³/t' ? 1 : 3) });
-  }
+  const precision = trendPrecision(unit);
+  const currentPoints = buildTrendPoints(window.pointTimes, current, precision, () =>
+    randomBetween(rng, -0.035, 0.035),
+  );
+  const previousPoints = buildTrendPoints(window.pointTimes, previous, precision, () =>
+    randomBetween(rng, -0.03, 0.03),
+  );
+  const yoyPoints = buildTrendPoints(window.pointTimes, yoy, precision, () =>
+    randomBetween(rng, -0.028, 0.028),
+  );
   return [
     {
       id: `energy-current-${key}`,
@@ -644,10 +682,17 @@ function buildEnergyTrend(
     },
     {
       id: `energy-previous-${key}`,
-      name: `${name}（上期）`,
+      name: `${name}（环比基准）`,
       unit,
       groupId: `energy-${key}`,
       points: previousPoints,
+    },
+    {
+      id: `energy-yoy-${key}`,
+      name: `${name}（同比）`,
+      unit,
+      groupId: `energy-${key}`,
+      points: yoyPoints,
     },
   ];
 }

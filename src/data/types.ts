@@ -137,7 +137,7 @@ export interface PlanRow {
   unit: string;
   planQty: number;
   actualQty: number;
-  completionRate: number;
+  completionRate: number | null;
   variance: number;
   capacity: number;
   status: Status;
@@ -245,7 +245,7 @@ export interface EnergyMedium {
   label: string;
   consumption: number;
   unit: string;
-  unitConsumption: number;
+  unitConsumption: number | null;
   unitConsumptionUnit: string;
   target: number;
   yoy: number | null;
@@ -265,7 +265,7 @@ export interface EnergyShare {
 export interface EnergyWorkshop {
   workshop: string;
   totalKgce: number;
-  unitConsumption: number;
+  unitConsumption: number | null;
   status?: Status;
 }
 

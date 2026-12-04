@@ -92,6 +92,10 @@ export interface UnitBase {
   targetOutputDaily: number;
   productName: string;
   dailyPlan: number;
+  /** 本统计期运行时长（小时），用于按时长加权平均负荷 */
+  runtimeHours: number;
+  /** 离线装置不计入平均负荷分子/分母 */
+  isOnline: boolean;
 }
 
 export const UNITS_BASE: UnitBase[] = [
@@ -105,6 +109,8 @@ export const UNITS_BASE: UnitBase[] = [
     targetOutputDaily: 8500,
     productName: '常减压馏分油',
     dailyPlan: 8200,
+    runtimeHours: 24,
+    isOnline: true,
   },
   {
     id: 'fcc',
@@ -116,6 +122,8 @@ export const UNITS_BASE: UnitBase[] = [
     targetOutputDaily: 6200,
     productName: '催化汽油组分',
     dailyPlan: 6100,
+    runtimeHours: 23,
+    isOnline: true,
   },
   {
     id: 'ethylene',
@@ -127,6 +135,8 @@ export const UNITS_BASE: UnitBase[] = [
     targetOutputDaily: 2100,
     productName: '乙烯',
     dailyPlan: 2200,
+    runtimeHours: 21,
+    isOnline: true,
   },
   {
     id: 'pe',
@@ -138,6 +148,8 @@ export const UNITS_BASE: UnitBase[] = [
     targetOutputDaily: 1020,
     productName: '聚乙烯',
     dailyPlan: 1100,
+    runtimeHours: 20,
+    isOnline: true,
   },
   {
     id: 'pp',
@@ -149,6 +161,8 @@ export const UNITS_BASE: UnitBase[] = [
     targetOutputDaily: 1100,
     productName: '聚丙烯',
     dailyPlan: 1050,
+    runtimeHours: 22,
+    isOnline: true,
   },
   {
     id: 'power-station',
@@ -160,6 +174,8 @@ export const UNITS_BASE: UnitBase[] = [
     targetOutputDaily: 3300,
     productName: '蒸汽',
     dailyPlan: 3200,
+    runtimeHours: 18,
+    isOnline: true,
   },
 ];
 

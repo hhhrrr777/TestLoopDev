@@ -28,7 +28,14 @@ export function AlarmDrawer({ alarm, meta, onClose }: AlarmDrawerProps) {
     return () => {
       dialog.removeEventListener('cancel', onCancel);
       if (dialog.open) dialog.close();
-      triggerRef.current?.focus();
+      const trigger = triggerRef.current;
+      // 遮罩点击会先触发卸载清理，浏览器随后又会把焦点移到 body；
+      // 延后一帧恢复触发元素，确保 Esc / 关闭按钮 / 遮罩三种路径一致。
+      if (trigger) {
+        window.setTimeout(() => {
+          if (trigger.isConnected) trigger.focus();
+        }, 0);
+      }
     };
   }, [onClose]);
 
@@ -45,7 +52,10 @@ export function AlarmDrawer({ alarm, meta, onClose }: AlarmDrawerProps) {
       aria-modal="true"
       aria-labelledby="alarm-drawer-title"
       onMouseDown={(event) => {
-        if (event.target === dialogRef.current) onClose();
+        if (event.target !== dialogRef.current) return;
+        // 阻止 backdrop 的默认焦点转移，避免覆盖关闭后的焦点恢复。
+        event.preventDefault();
+        onClose();
       }}
     >
       <div className="alarm-drawer__inner">

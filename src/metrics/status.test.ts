@@ -6,10 +6,12 @@ import {
   evaluateEmission,
   evaluateEnergy,
   evaluateHazardRate,
+  evaluateMajorHazard,
   evaluatePermit,
   evaluatePlanCompletion,
   evaluateUnitLoad,
   evaluateYield,
+  kpiStatusLabel,
 } from './status';
 
 describe('阈值边界（配置 v2026.06-示例）', () => {
@@ -82,5 +84,30 @@ describe('阈值边界（配置 v2026.06-示例）', () => {
     expect(evaluateAlarmCount(0)).toBe('normal');
     expect(evaluateAlarmCount(3)).toBe('warning');
     expect(evaluateAlarmCount(4)).toBe('danger');
+  });
+});
+
+describe('重大危险源心跳与可访问状态文案', () => {
+  it('心跳 ≤5 分钟且点位齐全为正常，缺点位为部分离线，心跳 >5 分钟为离线', () => {
+    expect(evaluateMajorHazard(12, 12, 5)).toBe('normal');
+    expect(evaluateMajorHazard(12, 12, 4)).toBe('normal');
+    expect(evaluateMajorHazard(8, 10, 3)).toBe('warning');
+    expect(evaluateMajorHazard(0, 8, 2)).toBe('offline');
+    expect(evaluateMajorHazard(12, 12, 6)).toBe('offline');
+    expect(evaluateMajorHazard(12, 12, 18)).toBe('offline');
+    expect(evaluateMajorHazard(0, 0, 1)).toBe('empty');
+    expect(evaluateMajorHazard(null, 12, 1)).toBe('empty');
+  });
+
+  it('KPI 状态文案使用中文，不泄漏内部英文枚举', () => {
+    expect(kpiStatusLabel('overview-alarms', 'warning')).toBe('关注');
+    expect(kpiStatusLabel('overview-alarms', 'danger')).toBe('报警');
+    expect(kpiStatusLabel('overview-alarms', 'normal')).toBe('正常');
+    expect(kpiStatusLabel('overview-energy', 'danger')).toBe('超标');
+    expect(kpiStatusLabel('production-output', 'warning')).toBe('预警');
+    expect(kpiStatusLabel('safety-hazards', 'normal')).toBe('正常');
+    for (const status of ['normal', 'warning', 'danger', 'offline', 'unknown', 'empty'] as const) {
+      expect(kpiStatusLabel('production-output', status)).not.toMatch(/normal|warning|danger|offline|unknown|empty/);
+    }
   });
 });

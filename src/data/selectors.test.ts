@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildSnapshot } from './mock/snapshot';
-import { computeProductionScope, selectAlarmDetail, selectEnergy, selectOverview, selectProduction, selectSafety } from './selectors';
+import { buildSnapshot, type Snapshot } from './mock/snapshot';
+import {
+  averageUnitLoad,
+  computeProductionScope,
+  selectAlarmDetail,
+  selectEnergy,
+  selectOverview,
+  selectProduction,
+  selectSafety,
+} from './selectors';
 
 const fixedNow = new Date('2026-12-04T06:20:00Z');
 const snapshot = buildSnapshot('day', 0, fixedNow);
@@ -92,5 +100,66 @@ describe('总览 / 安全 / 能源 KPI 集合', () => {
 
   it('告警详情缺失时返回 null，不伪造', () => {
     expect(selectAlarmDetail(snapshot, 'ALM-NOT-FOUND')).toBeNull();
+  });
+});
+
+describe('批次进度与比较基准可核对性', () => {
+  it('所有 range 的批次都满足 progress = completedQty / planQty，已完成批次完成量等于计划量', () => {
+    for (const range of ['shift', 'day', 'month'] as const) {
+      const current = buildSnapshot(range, 0, fixedNow);
+      for (const batch of current.batches) {
+        const derived = (batch.completedQty / batch.planQty) * 100;
+        expect(Math.abs(batch.progress - derived)).toBeLessThanOrEqual(0.1);
+        if (batch.status === 'completed') expect(batch.completedQty).toBe(batch.planQty);
+      }
+    }
+  });
+
+  it('计划量为 0 时完成率保持 null，不以 0.0% 冒充', () => {
+    const zeroPlan: Snapshot = {
+      ...snapshot,
+      products: snapshot.products.map((product) => ({ ...product, plan: 0, completionRate: null })),
+    };
+    const payload = selectProduction(zeroPlan);
+    expect(payload.plan).toHaveLength(4);
+    expect(payload.plan.every((row) => row.completionRate === null)).toBe(true);
+    expect(payload.plan.every((row) => row.status === 'empty')).toBe(true);
+  });
+
+  it('平均负荷按运行时长加权，并排除离线装置', () => {
+    const units = snapshot.units.map((unit, index) => {
+      if (index === 0) return { ...unit, loadPct: 80, prevLoadPct: 80, yoyLoadPct: 80, runtimeHours: 10, isOnline: true };
+      if (index === 1) return { ...unit, loadPct: 100, prevLoadPct: 100, yoyLoadPct: 100, runtimeHours: 30, isOnline: true };
+      return { ...unit, isOnline: false, runtimeHours: 0 };
+    });
+    expect(averageUnitLoad(units, 'loadPct')).toBe(95);
+    const scope = computeProductionScope({ ...snapshot, units });
+    expect(scope.load).toBe(95);
+    expect(scope.prevLoad).toBe(95);
+    expect(scope.yoyLoad).toBe(95);
+  });
+
+  it('产量为 0 时能源单耗保持 null，状态为无数据', () => {
+    const zeroEnergy: Snapshot = {
+      ...snapshot,
+      energy: {
+        ...snapshot.energy,
+        intensity: null,
+        prevIntensity: null,
+        yoyIntensity: null,
+        media: snapshot.energy.media.map((item) => ({
+          ...item,
+          unitConsumption: null,
+          prevUnitConsumption: null,
+          yoyUnitConsumption: null,
+          mom: null,
+          yoy: null,
+          status: 'empty',
+        })),
+      },
+    };
+    const payload = selectEnergy(zeroEnergy);
+    expect(payload.kpis.every((kpi) => kpi.value === null && kpi.status === 'empty')).toBe(true);
+    expect(payload.media.every((item) => item.unitConsumption === null)).toBe(true);
   });
 });

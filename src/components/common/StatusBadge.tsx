@@ -1,14 +1,5 @@
-import type { Status } from '../../data/types';
-import { STATUS_ICON } from '../../metrics/status';
-
-const STATUS_LABEL: Record<Status, string> = {
-  normal: '达标',
-  warning: '预警',
-  danger: '报警',
-  offline: '离线',
-  unknown: '未知',
-  empty: '无数据',
-};
+import type { AlarmLevel, Status } from '../../data/types';
+import { ALARM_LEVEL_TEXT, STATUS_ICON, STATUS_TEXT } from '../../metrics/status';
 
 interface StatusBadgeProps {
   status: Status;
@@ -17,7 +8,7 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, label, compact }: StatusBadgeProps) {
-  const text = label ?? STATUS_LABEL[status];
+  const text = label ?? STATUS_TEXT[status];
   return (
     <span
       className={`status-badge status-badge--${status}${compact ? ' status-badge--compact' : ''}`}
@@ -31,18 +22,11 @@ export function StatusBadge({ status, label, compact }: StatusBadgeProps) {
   );
 }
 
-const LEVEL_LABEL = {
-  critical: '紧急',
-  major: '重要',
-  minor: '一般',
-  info: '提示',
-} as const;
-
-export function AlarmLevelBadge({ level }: { level: keyof typeof LEVEL_LABEL }) {
+export function AlarmLevelBadge({ level }: { level: AlarmLevel }) {
   return (
     <span className={`alarm-level alarm-level--${level}`}>
       <span className="alarm-level__dot" aria-hidden="true" />
-      {LEVEL_LABEL[level]}
+      {ALARM_LEVEL_TEXT[level]}
     </span>
   );
 }

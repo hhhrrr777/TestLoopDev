@@ -184,3 +184,56 @@ describe('MockDashboardAdapter 刷新与故障注入', () => {
     await expect(adapter.getAlarmDetail('ALM-NOT-FOUND')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
+
+describe('能源 KPI / 趋势 / 明细比较基准一致（R-01）', () => {
+  const ranges = ['shift', 'day', 'month'] as const;
+  const labels = ['overall', 'water', 'electricity', 'steam', 'gas'] as const;
+
+  function lastValue(series: { points: Array<{ value: number | null }> } | undefined): number | null {
+    return series?.points[series.points.length - 1]?.value ?? null;
+  }
+
+  it.each(ranges)('%s：整体与 4 类介质的环比/同比均可由趋势末点复算', async (range) => {
+    const adapter = makeAdapter();
+    const energy = await adapter.getEnergy({ range, cycleId: 0 });
+    for (const key of labels) {
+      const kpi = energy.kpis.find((item) => item.id === (key === 'overall' ? 'energy-intensity' : `energy-${key}`));
+      expect(kpi, `${range}/${key} KPI 缺失`).toBeTruthy();
+      if (!kpi) continue;
+      const currentValue = kpi.value;
+      expect(currentValue).not.toBeNull();
+      const current = energy.trend.find((series) => series.id === `energy-current-${key}`);
+      const previous = energy.trend.find((series) => series.id === `energy-previous-${key}`);
+      const yoy = energy.trend.find((series) => series.id === `energy-yoy-${key}`);
+      expect(current, `${range}/${key} 本期趋势缺失`).toBeTruthy();
+      expect(previous, `${range}/${key} 环比基准趋势缺失`).toBeTruthy();
+      expect(yoy, `${range}/${key} 同比趋势缺失`).toBeTruthy();
+      expect(lastValue(current)).toBe(currentValue);
+      expect(previous?.name).toContain('环比基准');
+      expect(yoy?.name).toContain('同比');
+
+      const prevValue = lastValue(previous);
+      const yoyValue = lastValue(yoy);
+      expect(prevValue).not.toBeNull();
+      expect(yoyValue).not.toBeNull();
+      if (currentValue === null || prevValue === null || yoyValue === null || prevValue === 0 || yoyValue === 0) continue;
+
+      const derivedMom = ((currentValue - prevValue) / prevValue) * 100;
+      const derivedYoy = ((currentValue - yoyValue) / yoyValue) * 100;
+      if (kpi.comparison.mom.value !== null) {
+        expect(Math.abs(kpi.comparison.mom.value - derivedMom)).toBeLessThanOrEqual(0.1);
+      }
+      if (kpi.comparison.yoy.value !== null) {
+        expect(Math.abs(kpi.comparison.yoy.value - derivedYoy)).toBeLessThanOrEqual(0.1);
+      }
+
+      if (key !== 'overall') {
+        const row = energy.media.find((item) => item.medium === key);
+        expect(row, `${range}/${key} 明细缺失`).toBeTruthy();
+        expect(row?.mom).toBe(kpi.comparison.mom.value);
+        expect(row?.yoy).toBe(kpi.comparison.yoy.value);
+        expect(row?.unitConsumption).toBe(currentValue);
+      }
+    }
+  });
+});

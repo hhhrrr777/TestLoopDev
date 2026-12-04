@@ -58,7 +58,7 @@
 .panel__unit,
 .panel__subtitle {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,7 +90,7 @@
 .panel__summary {
   flex: none;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   margin-bottom: 6px;
   white-space: normal;
@@ -168,15 +168,28 @@
   justify-content: space-between;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
 }
 
+.kpi-card__label-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
 .kpi-card__drill-hint {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 1700px) {
+  .kpi-card__drill-hint {
+    display: none;
+  }
 }
 
 .kpi-card__value-row {
@@ -201,7 +214,7 @@
 
 .kpi-card__unit {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -223,7 +236,7 @@
 
 .kpi-card__target {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -235,7 +248,7 @@
   padding: 2px 6px;
   border: 1px solid currentColor;
   border-radius: 3px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.3;
   white-space: nowrap;
   background: color-mix(in srgb, currentColor 8%, transparent);
@@ -257,20 +270,20 @@
 }
 
 .status-badge__icon {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1;
 }
 
 .status-badge--compact {
   padding: 1px 5px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .cmp {
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -329,7 +342,7 @@
 .btn--small {
   height: 25px;
   padding: 0 9px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .link-button {
@@ -337,7 +350,7 @@
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .link-button:hover {
@@ -378,7 +391,7 @@
   border-radius: 3px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -406,8 +419,8 @@
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
-  line-height: 1.28;
+  font-size: 14px;
+  line-height: 1.3;
 }
 
 .data-table caption {
@@ -428,7 +441,7 @@
   z-index: 2;
   background: var(--bg-elevated);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -442,11 +455,11 @@
 }
 
 .data-table--batches {
-  min-width: 980px;
+  min-width: 1040px;
 }
 
 .data-table--permits {
-  min-width: 980px;
+  min-width: 1040px;
 }
 
 .data-table--energy {
@@ -455,19 +468,19 @@
 
 .data-table .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
 .cell-unit {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .table-note {
   padding: 7px 9px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   border-top: 1px solid var(--border-soft);
 }
 
@@ -484,8 +497,8 @@
 /* ---------- Progress ---------- */
 .progress {
   position: relative;
-  width: 108px;
-  height: 15px;
+  width: 112px;
+  height: 18px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--bg-base) 65%, var(--bg-elevated));
   border: 1px solid var(--border-soft);
@@ -512,7 +525,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--text-primary);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
 }
@@ -537,7 +550,7 @@
 
 .alarm-row {
   display: grid;
-  grid-template-columns: 52px 40px minmax(0, 1fr) 46px;
+  grid-template-columns: 58px 48px minmax(0, 1fr) 52px;
   align-items: center;
   gap: 7px;
   width: 100%;
@@ -556,7 +569,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -582,7 +595,7 @@
 
 .alarm-row__time {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -594,7 +607,7 @@
 }
 
 .alarm-row__title {
-  font-size: 12px;
+  font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -602,7 +615,7 @@
 
 .alarm-row__area {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -611,7 +624,7 @@
 .alarm-row__status {
   justify-self: end;
   color: var(--danger);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -644,7 +657,7 @@
 }
 
 .empty-state__description {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   max-width: 360px;
 }
@@ -729,7 +742,7 @@
 
 .alarm-drawer__eyebrow {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   margin-bottom: 3px;
 }
@@ -760,7 +773,7 @@
   border: 1px solid var(--border);
   border-radius: 3px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
 }
 
@@ -790,7 +803,7 @@
 
 .detail-list dt {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-bottom: 1px;
 }
 
@@ -820,7 +833,7 @@
   padding-top: 12px;
   border-top: 1px dashed var(--border);
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -834,7 +847,7 @@
 
 .sparkline--empty {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   text-align: right;
 }
 
@@ -904,12 +917,12 @@
 
 .split-panel__chart {
   flex: 1.05;
-  min-height: 100px;
+  min-height: 120px;
 }
 
 .split-panel .table-wrap {
   flex: 1;
-  min-height: 84px;
+  min-height: 72px;
 }
 
 .chart {
@@ -942,7 +955,7 @@
 
 .stat__label {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .stat__value {
@@ -961,7 +974,7 @@
   gap: 8px;
   padding: 1px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border-soft) 55%, transparent);
-  font-size: 8.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--text-secondary);
 }

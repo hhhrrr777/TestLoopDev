@@ -97,9 +97,18 @@ function roundOrZero(value: number, precision: number): number {
   return round(value, precision) ?? 0;
 }
 
-function averageLoad(units: UnitComputed[], key: 'loadPct' | 'prevLoadPct' | 'yoyLoadPct'): number | null {
-  if (units.length === 0) return null;
-  return roundOrZero(sum(units.map((unit) => unit[key])) / units.length, 1);
+/**
+ * 平均装置负荷 = Σ(负荷 × 运行时长) ÷ Σ运行时长。
+ * 离线装置、运行时长缺失/为 0 的装置不计入分子和分母。
+ */
+export function averageUnitLoad(
+  units: UnitComputed[],
+  key: 'loadPct' | 'prevLoadPct' | 'yoyLoadPct',
+): number | null {
+  const active = units.filter((unit) => unit.isOnline && unit.runtimeHours > 0);
+  const totalHours = sum(active.map((unit) => unit.runtimeHours));
+  if (active.length === 0 || totalHours <= 0) return null;
+  return roundOrZero(sum(active.map((unit) => unit[key] * unit.runtimeHours)) / totalHours, 1);
 }
 
 function hazardComparison(rate: number | null): { yoy: ComparisonValue; mom: ComparisonValue } {
@@ -164,7 +173,7 @@ export function computeProductionScope(snapshot: Snapshot, scope: AppliedScope =
     capacity: roundOrZero(capacity, 1),
     completion: finishRate(safeDiv(output, plan) !== null ? (output / plan) * 100 : null),
     utilization: finishRate(safeDiv(output, capacity) !== null ? (output / capacity) * 100 : null),
-    load: averageLoad(units, 'loadPct'),
+    load: averageUnitLoad(units, 'loadPct'),
     yieldRate: weightedYield(units, 'actual'),
     prevOutput: roundOrZero(prevOutput, 1),
     prevPlan: roundOrZero(prevPlan, 1),
@@ -173,7 +182,7 @@ export function computeProductionScope(snapshot: Snapshot, scope: AppliedScope =
     prevUtilization: finishRate(
       safeDiv(prevOutput, prevCapacity) !== null ? (prevOutput / prevCapacity) * 100 : null,
     ),
-    prevLoad: averageLoad(units, 'prevLoadPct'),
+    prevLoad: averageUnitLoad(units, 'prevLoadPct'),
     prevYield: weightedYield(units, 'prevActual'),
     yoyOutput: roundOrZero(yoyOutput, 1),
     yoyPlan: roundOrZero(yoyPlan, 1),
@@ -182,7 +191,7 @@ export function computeProductionScope(snapshot: Snapshot, scope: AppliedScope =
     yoyUtilization: finishRate(
       safeDiv(yoyOutput, yoyCapacity) !== null ? (yoyOutput / yoyCapacity) * 100 : null,
     ),
-    yoyLoad: averageLoad(units, 'yoyLoadPct'),
+    yoyLoad: averageUnitLoad(units, 'yoyLoadPct'),
     yoyYield: weightedYield(units, 'yoyActual'),
   };
 }
@@ -268,7 +277,7 @@ function toPlanRows(scope: ProductionScope): PlanRow[] {
       unit: product.unitName,
       planQty: product.plan,
       actualQty: product.actual,
-      completionRate: product.completionRate ?? 0,
+      completionRate: product.completionRate,
       variance: roundOrZero(product.actual - product.plan, 1),
       capacity: product.capacity,
       status: evaluatePlanCompletion(product.completionRate),
@@ -282,7 +291,7 @@ function toPlanRows(scope: ProductionScope): PlanRow[] {
     unit: unit.name,
     planQty: unit.plan,
     actualQty: unit.actual,
-    completionRate: safeDiv(unit.actual, unit.plan) !== null ? roundOrZero((unit.actual / unit.plan) * 100, 1) : 0,
+    completionRate: safeDiv(unit.actual, unit.plan) !== null ? roundOrZero((unit.actual / unit.plan) * 100, 1) : null,
     variance: roundOrZero(unit.actual - unit.plan, 1),
     capacity: unit.capacity,
     status: evaluatePlanCompletion(safeDiv(unit.actual, unit.plan) !== null ? (unit.actual / unit.plan) * 100 : null),

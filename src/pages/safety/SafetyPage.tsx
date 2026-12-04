@@ -16,6 +16,7 @@ import { AlarmList } from '../../components/alarms/AlarmList';
 import { EChart } from '../../components/charts/EChart';
 import { alarmTrendOption, hazardOption } from '../../components/charts/chartOptions';
 import { formatNumber } from '../../metrics/format';
+import { evaluatePermit } from '../../metrics/status';
 import { formatShortDateTime, rangeLabelFromMeta } from '../../metrics/time';
 import { statusColors } from '../../theme/tokens';
 
@@ -42,12 +43,6 @@ const PERMIT_STATUS_LABEL: Record<string, string> = {
   acceptance: '待验收',
   expired: '过期未关闭',
 };
-
-function permitStatus(expiresInMinutes: number): 'normal' | 'warning' | 'danger' {
-  if (expiresInMinutes <= 0) return 'danger';
-  if (expiresInMinutes <= 120) return 'warning';
-  return 'normal';
-}
 
 function permitRemaining(expiresInMinutes: number): string {
   if (expiresInMinutes <= 0) return `已过期 ${Math.abs(expiresInMinutes)} 分钟`;
@@ -301,7 +296,7 @@ export default function SafetyPage() {
                 </thead>
                 <tbody>
                   {data.permits.map((permit) => {
-                    const status = permitStatus(permit.expiresInMinutes);
+                    const status = evaluatePermit(permit.expiresInMinutes);
                     return (
                       <tr key={permit.id}>
                         <th scope="row" className="mono">

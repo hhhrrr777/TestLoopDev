@@ -49,7 +49,7 @@
 }
 
 .unit-card__name {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,7 +70,7 @@
 }
 
 .unit-card__load-unit {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
@@ -79,14 +79,14 @@
   justify-content: space-between;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
 }
 
 .unit-card__product {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -95,8 +95,8 @@
 /* ---------- Safety ---------- */
 .hazard-chart {
   flex: none;
-  height: 88px;
-  min-height: 88px;
+  height: 104px;
+  min-height: 104px;
 }
 
 .safety-hazards .stat-grid {
@@ -109,11 +109,11 @@
 }
 
 .safety-hazards .stat__label {
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .safety-hazards .stat__value {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .major-hazard-body {
@@ -151,7 +151,7 @@
 .major-hazard__name {
   flex: 1;
   min-width: 0;
-  font-size: 11px;
+  font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -163,7 +163,7 @@
   gap: 8px;
   margin-top: 1px;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: 12px;
 }
 
 .major-hazard__meta strong {
@@ -212,7 +212,7 @@
 }
 
 .emission-card__name {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -228,7 +228,7 @@
 
 .emission-card__unit {
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -237,7 +237,7 @@
   justify-content: space-between;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -257,15 +257,15 @@
   }
 
   .kpi-card__label {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .cmp {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .status-badge--compact {
-    font-size: 8px;
+    font-size: 12px;
   }
 
   .kpi-card__comparisons {
@@ -281,7 +281,7 @@
   }
 
   .data-table {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .data-table th,
@@ -305,7 +305,7 @@
 
   .panel__subtitle,
   .panel__unit {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .alarm-row {
@@ -324,7 +324,7 @@
   }
 
   .unit-card__name {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .unit-card__load {
@@ -355,5 +355,18 @@
 
   .emission-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 1600×900 紧凑断点：优先保证“产量与计划”双轴图有足够高度，表格改为内部滚动。 */
+@media (min-width: 1481px) and (max-width: 1700px) {
+  .production-plan .split-panel__chart {
+    flex: 1.8;
+    min-height: 150px;
+  }
+
+  .production-plan .split-panel .table-wrap {
+    flex: 0.9;
+    min-height: 68px;
   }
 }
