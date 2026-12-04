@@ -1,0 +1,23 @@
+$ npx playwright test
+
+Running 14 tests using 1 worker
+
+(node:6963) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/e2e/dashboard.spec.ts:49:1 › 四个页面完整、导航与深链可用、1920×1080 无页面级滚动 (6.7s)
+  ✓   2 tests/e2e/dashboard.spec.ts:92:1 › 班/日/月切换联动当前页，快速切换以最终 range 为准 (8.9s)
+  ✓   3 tests/e2e/dashboard.spec.ts:113:1 › 手动刷新更新时间与指标，刷新失败保留旧数据与旧时间 (2.2s)
+  ✓   4 tests/e2e/dashboard.spec.ts:136:1 › 总览 KPI 下钻、告警详情抽屉与焦点返回 (1.7s)
+  ✓   5 tests/e2e/dashboard.spec.ts:159:1 › 生产页车间/装置筛选联动、URL 还原与返回全厂 (1.9s)
+  ✓   6 tests/e2e/dashboard.spec.ts:184:1 › 安全页报警等级筛选：KPI 保持全量，列表显示筛选计数 (1.0s)
+  ✓   7 tests/e2e/dashboard.spec.ts:196:1 › 空态与错态不白屏、不崩溃，控制台无未处理异常 (5.0s)
+  ✓   8 tests/e2e/dashboard.spec.ts:217:1 › 1600×900 兼容尺寸无页面级横向滚动与重叠 (3.2s)
+  ✓   9 tests/e2e/dashboard.spec.ts:227:1 › 键盘可完成时间范围切换与 KPI 下钻 (1.3s)
+  ✓  10 tests/e2e/dashboard.spec.ts:241:1 › 首屏 LCP 3 次测量中位数 < 3s，并记录证据 (4.9s)
+  ✓  11 tests/e2e/dashboard.spec.ts:290:1 › 保存 1920 与 1600 关键页面截图证据 (7.0s)
+  ✓  12 tests/e2e/dashboard.spec.ts:309:1 › 8 个总览 KPI 均可下钻到对应页面与区块，浏览器返回可恢复 (8.1s)
+  ✓  13 tests/e2e/dashboard.spec.ts:335:1 › 非法 URL 参数回退，unit 自动补全车间，浏览器历史可恢复 (2.7s)
+  ✓  14 tests/e2e/dashboard.spec.ts:358:1 › Network 仅加载本地静态资源，无外部 CDN/字体/生产系统请求 (3.0s)
+
+  14 passed (58.2s)
+exit=0

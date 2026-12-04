@@ -1,0 +1,15 @@
+{
+  "measuredAt": "2026-12-04T14:49:02.711Z",
+  "url": "http://localhost:4173/#/overview?range=day",
+  "viewport": "1920x1080",
+  "deviceScaleFactor": 1,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+  "measurementsMs": [
+    332,
+    300,
+    320
+  ],
+  "medianMs": 320,
+  "thresholdMs": 3000,
+  "passed": true
+}
