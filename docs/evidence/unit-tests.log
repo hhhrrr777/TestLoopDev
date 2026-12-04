@@ -1,0 +1,18 @@
+
+> chem-cockpit@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 /workspace/TestLoopDev
+
+ ✓ src/metrics/comparison.test.ts (5 tests) 10ms
+ ✓ src/metrics/time.test.ts (14 tests) 17ms
+ ✓ src/metrics/status.test.ts (12 tests) 14ms
+ ✓ src/data/selectors.test.ts (15 tests) 69ms
+ ✓ src/data/chartOptions.test.ts (4 tests) 36ms
+ ✓ src/data/mock/MockDashboardAdapter.test.ts (16 tests) 184ms
+
+ Test Files  6 passed (6)
+      Tests  66 passed (66)
+   Start at  15:59:32
+   Duration  924ms (transform 866ms, setup 0ms, collect 2.12s, tests 329ms, environment 1ms, prepare 585ms)
